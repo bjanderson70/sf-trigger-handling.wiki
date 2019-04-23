@@ -1,5 +1,5 @@
-/sf-cross-cutting-concerns/blob/master/imgs/logo.png)
-# Welcome to the sf-trigger-handling (part of the cross-cutting-concern add-ons wiki!
+![logo](https://github.com/bjanderson70/sf-cross-cutting-concerns/blob/master/imgs/logo.png)
+# Welcome to the sf-trigger-handling (part of the _cross-cutting-concern_ add-ons wiki!
 
 ### Version 0.9.0.0
 
