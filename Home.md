@@ -1,5 +1,6 @@
 ![logo](https://github.com/bjanderson70/sf-cross-cutting-concerns/blob/master/imgs/logo.png)
-# Welcome to the sf-trigger-handling (part of the _cross-cutting-concern_ add-ons wiki!
+# Welcome to the sf-trigger-handling 
+> _(part of the **_cross-cutting-concern_** add-ons wiki!)_
 
 ### Version 0.9.0.0
 
@@ -48,10 +49,10 @@ There are already two entries, for Account and Contact, which are used for testi
 # Creating a new entry
 Below represents the information required to have a trigger handler injected into the core. 
 * **Label and Name** are unique names across the custom metadata model for the trigger handlers.
-* **Environment **represents where to use the trigger handler (Test, Production, Debug).
-* **Domain **represents the Sobject Name (Standard or Custom); i.e. Account, Contact, etc.
+* **Environment** represents where to use the trigger handler (Test, Production, Debug).
+* **Domain** represents the Sobject Name (Standard or Custom); i.e. Account, Contact, etc.
 * **Trigger Classes** represents a comma delimited ordered collection of handlers to be invoked based on the trigger event. User needs to ensure they inherit from _accc_TriggerHandlerBase_ and override the appropriate methods (trigger events).
-* **Active  **indicates if the trigger handlers are invokable
+* **Active** indicates if the trigger handlers are invokable
 * **Continue If Exception** continue to the next handler in the event of an exception.
 * **Performance Metrics**  gathers performance metrics on each handler
 
