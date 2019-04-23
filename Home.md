@@ -58,4 +58,4 @@ Below represents the information required to have a trigger handler injected int
 ![How to](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_sampl_cmdt_with_howto.png)
 
 # Testing Trigger Handlers – Developers
-The custom metadata provides developers the ability to test and debug their handlers without injecting into the **_production **_ environment. In production, ONLY trigger handlers marked in the environment as production and marked as _**active **_ will be injected into the core for execution.
+The custom metadata provides developers the ability to test and debug their handlers without injecting into the **_production**_ environment. In production, ONLY trigger handlers marked in the environment as production and marked as _**active**_ will be injected into the core for execution.
