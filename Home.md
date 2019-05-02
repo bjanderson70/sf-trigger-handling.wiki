@@ -28,7 +28,7 @@ The overall design is shown below.
 ![Core Design](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_core.png)
 
 # Design Patterns
-**Chain of Responsibility** is used to manage the trigger handlers that are contrlled by the base Domain (ie. _YourDomainBase_). This provides a sequential processing of the trigger handlers from the base class. There is no need to modify the child domain classes (i.e. _xxx_AccountDomain, xxx_ContactDomain_, etc.) unless the child DOES NOT want to participate in the configured trigger handling. These handlers are injected via custom metadata; configured at run time and processed in the order listed. The **Builder**, _accc_TriggerHandlerChainBuilder_, is used by the **Mediator**, _accc_TriggerChainManager_, to build the components associated with the Trigger handling mechanism. The **Builder** will pull information from the custom metadata model, **accc_Trigger_Handler_MetaData_Model__mdt**. In addition, the trigger handlers may throw an exception which will be caught within _xxx_ContactDomain_. There is flag that will either allow the trigger handler process to continue or to abort the rest of the handlers
+**Chain of Responsibility** is used to manage the trigger handlers that are controlled by the base Domain (ie. _YourDomainBase_ (assuming, **not required**, you use [FFLIB Common Library](https://github.com/financialforcedev/fflib-apex-common) ). This provides a sequential processing of the trigger handlers from the base class. There is no need to modify the child domain classes (i.e. _xxx_AccountDomain, xxx_ContactDomain_, etc.) unless the child DOES NOT want to participate in the configured trigger handling. These handlers are injected via custom metadata; configured at run time and processed in the order listed. The **Builder**, _accc_TriggerHandlerChainBuilder_, is used by the **Mediator**, _accc_TriggerChainManager_, to build the components associated with the Trigger handling mechanism. The **Builder** will pull information from the custom metadata model, **accc_Trigger_Handler_MetaData_Model__mdt**. In addition, the trigger handlers may throw an exception which will be caught within _xxx_ContactDomain_. There is flag that will either allow the trigger handler process to continue or to abort the rest of the handlers
 
 # Responsibilities of Developers
 The developers/architects will be responsible for writing the concrete class, I.e._ <Prefix>_TriggerHandlerAccountChain_, _<Prefix>_TriggerHandlerContactChain_, etc. which should inherit (extends)  from **accc_TriggerHandlerBase**.  As a suggestion, the concrete classes could have a three letter prefix, which provides enough uniqueness for new handlers. For example, new trigger handlers for the contact domain,  could be , **mdm1_TriggerHandlerContactChain** and **mdm2_TriggerHandlerContactChain**. All the developer would need to do is write their logic for their class by overriding only the appropriate trigger event method.. The numbers in the prefix indicate the ordering; thus, _mdm1_ would be executed before _mdm2_ .
@@ -60,3 +60,173 @@ Below represents the information required to have a trigger handler injected int
 
 # Testing Trigger Handlers – Developers
 The custom metadata provides developers the ability to test and debug their handlers without injecting into the _**production**_ environment. In production, ONLY trigger handlers marked in the environment as production and marked as _**active**_ will be injected into the core for execution.
+
+# Putting it All Together
+Assuming you do you a Trigger Framework, i.e., from FFLIB. Within a base domain class, you have overridden all the different trigger events {before,after}. The base domain exposes the trigger events to the children to override (if needed). However, the base class, using the trigger handler, takes care of invoking the chain of handlers, as shown below,
+_Note, this just shows handling the **BeforeUpdate** event within a base class._
+```
+public virtual void onBeforeUpdateChild(Map<Id, SObject> existingRecords) {
+		 
+                // get the chain based on environment and domain (i.e. Account, Contact, etc.)
+		accc_IHandlerChain chain = this.theTriggerChain();
+
+		// invoke trigger handlers
+		this.triggerHandlerInvocation(chain,
+		                              accc_TriggerHelperClass.TriggerState.BeforeUpdate,
+		                              existingRecords,
+		                              this.theTriggerManager().continueIfException,
+		                              this.theTriggerManager().performanceMetrics
+		                             );
+	}// end of onBeforeUpdateChild
+```
+***
+
+The **theTriggerChain** method looks like:
+
+```
+
+/**
+	* @brief Trigger Handler Chain based on the Domain
+	* @description Trigger Handler Chain based on the Domain
+	* @return return the chain based on the domain; we already have a manager in the right environment
+	*/
+	@TestVisible
+	protected accc_IHandlerChain theTriggerChain() {
+		// check cached value -- customSettingName --> returns the domain ( Account, Contact, etc.)
+		accc_IHandlerChain chain = cfa_DomainBase.m_triggerChain.get(this.customSettingName);
+		// if not in cache, get it then add
+		if ( chain == null ) {
+			chain = this.theTriggerManager().createHandlerChainByDomain(this.customSettingName);
+			// cache mechanism not shown
+                               :
+		}
+		return chain;
+	} // end of theTriggerChain
+
+```
+And **triggerHandlerInvocation** method could look like:
+```
+	/**
+	 * @description Call the trigger handlers based on which event state ( before/after)
+	 * **** COULD BE REFACTORED
+	 *
+	 * @param chain the trigger handler chain chain
+	 * @param state which trigger event
+	 * @param existingRecords existing records, if any
+	 * @param continueIfException continue if trigger handler exception
+	 * @param performanceMetrics getting performance metrics for each handler
+	 * @param exceptionMessage exception message if trigger handler chain not created
+	 */
+	@TestVisible
+	protected virtual Boolean triggerHandlerInvocation(accc_IHandlerChain chain,
+	        accc_TriggerHelperClass.TriggerState state,
+	        Map<Id, SObject> existingRecords,
+	        Boolean continueIfException ,
+	        Boolean performanceMetrics,
+	        String exceptionMessage) {
+		Boolean successful = false;
+		string excpMsg = string.isBlank(exceptionMessage) ? EXCEPTION_ON_BAD_HANDLER_CHAIN : exceptionMessage;
+		Exception hasException = null;
+
+		// is there work to perform ( chain)
+		if ( chain != null ) {
+			accc_ITriggerHandler handler = null;
+
+			// iterate over the chain of trigger handlers
+			while ( chain != null ) {
+				// get our current handler
+				handler = (accc_ITriggerHandler) chain.getHandler();
+				// if the trigger handler was valid (of type accc_ITriggerHandler ) continue
+				if ( handler != null ) {
+					// we have a handler, then true
+					successful = true;
+					// call the handler in the chain, return the exception, if any
+					hasException = this.callHandler(handler, state, existingRecords, performanceMetrics);
+					// do we continue or just get out
+					if ( hasException != null
+					        && !continueIfException ) {
+						return successful;
+					}
+
+				} else {
+					// we have no handler
+					successful = false;
+					// our handler was bad ( probably inherited from the wrong type or
+					// incorrectly entered by name )
+					accc_ApexUtilities.log(excpMsg + chain);
+				}// end if handler
+				// get the next trigger handler in the chain
+				chain = chain.getNext();
+
+			} // end while
+		} // end of chain
+		return successful;
+	}// end of triggerHandlerInvocation
+
+```
+And finally, **callHandler**, looks like:
+```
+	/**
+	 * @description we have a trigger handler; invoke the operation
+	 *
+	 * @param state which trigger event
+	 * @param existingRecords existing records, if any
+	 * @param continueIfException continue if trigger handler exception
+	 * @param performanceMetrics getting performance metrics for each handler
+	 * @return Exception, if any from the handler
+	 */
+	protected virtual Exception callHandler( accc_ITriggerHandler handler,
+	        accc_TriggerHelperClass.TriggerState state,
+	        Map<Id, SObject> existingRecords,
+	        Boolean performanceMetrics) {
+
+		accc_ApexPerformanceMetrics metrics = performanceMetrics ? new accc_ApexPerformanceMetrics('Start') : null;
+		Exception handlerException = null;
+
+		// log start of our handler's performance
+		if ( performanceMetrics) {
+			accc_ApexUtilities.log(metrics.toString());
+		}
+		//
+		// Here we check which trigger event to perform; if get an exception
+		// we check the continue-if-exception flag to determine whether to log and
+		// continue or log and break
+		//
+		try {
+
+			if ( state == accc_TriggerHelperClass.TriggerState.BeforeInsert ) {
+				handler.onBeforeInsertChild(this.Records);
+			} else if ( state == accc_TriggerHelperClass.TriggerState.BeforeUpdate ) {
+				handler.onBeforeUpdateChild(this.Records, existingRecords);
+			} else if ( state == accc_TriggerHelperClass.TriggerState.BeforeDelete ) {
+				handler.onBeforeDeleteChild(this.Records);
+			} else if ( state == accc_TriggerHelperClass.TriggerState.AfterInsert ) {
+				handler.onAfterInsertChild(this.Records);
+			} else if ( state == accc_TriggerHelperClass.TriggerState.AfterUpdate ) {
+				handler.onAfterUpdateChild(this.Records, existingRecords);
+			} else if ( state == accc_TriggerHelperClass.TriggerState.AfterDelete ) {
+				handler.onAfterDeleteChild(this.Records);
+			} else if ( state == accc_TriggerHelperClass.TriggerState.AfterUndelete ) {
+				handler.onAfterUndeleteChild(this.Records);
+			}
+
+			// ***************** use for testing
+			if (System.Test.isRunningTest() ) {
+				if ( my_DomainBase.m_causeException == true ) {
+					throw new accc_ApexApplicationException(USED_FOR_EXCEPTION_MSG);
+				}
+			}
+			// ***************** use for testing
+		} catch (Exception excp) {
+			handlerException = excp;
+			//', Exception Msg:' + excpMsg +
+			accc_ApexUtilities.log(excp.getMessage() +  ', Trigger Handler:' + handler + ', Trigger State:' + state );
+		}
+		// log the end of the handlers' performance
+		if ( performanceMetrics) {
+			metrics.message ='End';
+			accc_ApexUtilities.log(metrics.toString());
+		}
+		return handlerException;
+	} // end of callHandler
+```
