@@ -62,7 +62,7 @@ Below represents the information required to have a trigger handler injected int
 The custom metadata provides developers the ability to test and debug their handlers without injecting into the _**production**_ environment. In production, ONLY trigger handlers marked in the environment as production and marked as _**active**_ will be injected into the core for execution.
 
 # Putting it All Together
-Assuming you do you a Trigger Framework, i.e., from FFLIB. Within a base domain class, you have overridden all the different trigger events {before,after}. The base domain exposes the trigger events to the children to override (if needed). However, the base class, using the trigger handler, takes care of invoking the chain of handlers, as shown below,
+Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). Within a base domain class, you would have overridden all the different trigger events {before,after}. Your base domain would expose the trigger events to the children to override (_if needed_). However, the base class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
 _Note, this just shows handling the **BeforeUpdate** event within a base class._
 ```
 public virtual void onBeforeUpdateChild(Map<Id, SObject> existingRecords) {
