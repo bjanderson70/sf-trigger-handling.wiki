@@ -64,7 +64,7 @@ The custom metadata provides developers the ability to test and debug their hand
 # Putting it All Together
 Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). Within a base domain class, you would have overridden all the different trigger events {before,after}. Your base domain would expose the trigger events to the children to override (_if needed_). However, the base class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
 _Note, this just shows handling the **BeforeUpdate** event within a base class._
-```
+```Apex
 public virtual void onBeforeUpdateChild(Map<Id, SObject> existingRecords) {
 		 
                 // get the chain based on environment and domain (i.e. Account, Contact, etc.)
@@ -83,7 +83,7 @@ public virtual void onBeforeUpdateChild(Map<Id, SObject> existingRecords) {
 
 The **theTriggerChain** method looks like:
 
-```
+```Apex
 
 /**
 	* @brief Trigger Handler Chain based on the Domain
@@ -104,8 +104,11 @@ The **theTriggerChain** method looks like:
 	} // end of theTriggerChain
 
 ```
+
+***
+
 And **triggerHandlerInvocation** method could look like:
-```
+```Apex
 	/**
 	 * @description Call the trigger handlers based on which event state ( before/after)
 	 * **** COULD BE REFACTORED
@@ -164,8 +167,11 @@ And **triggerHandlerInvocation** method could look like:
 	}// end of triggerHandlerInvocation
 
 ```
+
+***
+
 And finally, **callHandler**, looks like:
-```
+```Apex
 	/**
 	 * @description we have a trigger handler; invoke the operation
 	 *
