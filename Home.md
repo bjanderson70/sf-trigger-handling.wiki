@@ -92,8 +92,11 @@ The **theTriggerChain** method looks like:
 	*/
 	@TestVisible
 	protected accc_IHandlerChain theTriggerChain() {
+                // customSettingName == Domain ... Account, Contact, etc.
 		// check cached value -- customSettingName --> returns the domain ( Account, Contact, etc.)
-		accc_IHandlerChain chain = cfa_DomainBase.m_triggerChain.get(this.customSettingName);
+                // (note, base.m_triggerChain is the Map, ie. Map<String,accc_IHandlerChain>, using the domain name
+                // to index into the chain 
+		accc_IHandlerChain chain = this.m_triggerChain.get(this.customSettingName);
 		// if not in cache, get it then add
 		if ( chain == null ) {
 			chain = this.theTriggerManager().createHandlerChainByDomain(this.customSettingName);
