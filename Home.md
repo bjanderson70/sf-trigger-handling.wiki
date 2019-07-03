@@ -7,6 +7,9 @@
 ## What is it?
 This add-on is a part of cross-cutting concerns/aspects consist of security,caching, exception handling, logging, etc. These aspects transcend into other concerns (i.e., layers). In a simple layered architecture you have three common layers: Presentation, Business and Data. This add-on is a part of the common layer within Salesforce. This layer is provided in order to help isolate the handlers within your organization for ease of maintenance, isolation of testing and control of injection.
 
+![HighLevel View](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_highlevel.png)
+
+Allowing developers the ability run and test in isolation without conflict from other teams/developers in the **SAME** Org.
 ## What is the value?
 Trigger handling is controlled by many frameworks. This add-on does not prescribe to the other frameworks. Instead, it provides the user the ability to inject trigger handlers into your Org without dictating the larger aspect of trigger handling (i.e. recursion, initial invocation from a Domain class, etc.). 
 
