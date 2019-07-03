@@ -34,7 +34,7 @@ The overall design is shown below.
 **Chain of Responsibility** is used to manage the trigger handlers that are controlled by the base Domain (ie. _YourDomainBase_ (assuming, **not required**, you use [FFLIB Common Library](https://github.com/financialforcedev/fflib-apex-common) ). This provides a sequential processing of the trigger handlers from the base class. There is no need to modify the child domain classes (i.e. _xxx_AccountDomain, xxx_ContactDomain_, etc.) unless the child DOES NOT want to participate in the configured trigger handling. These handlers are injected via custom metadata; configured at run time and processed in the order listed. The **Builder**, _accc_TriggerHandlerChainBuilder_, is used by the **Mediator**, _accc_TriggerChainManager_, to build the components associated with the Trigger handling mechanism. The **Builder** will pull information from the custom metadata model, **accc_Trigger_Handler_MetaData_Model__mdt**. In addition, the trigger handlers may throw an exception which will be caught within _xxx_ContactDomain_. There is flag that will either allow the trigger handler process to continue or to abort the rest of the handlers
 
 # Responsibilities of Developers
-The developers/architects will be responsible for writing the concrete class, I.e. <Prefix>_TriggerHandlerAccountChain_, <Prefix>_TriggerHandlerContactChain_, etc. which should inherit (extends)  from **accc_TriggerHandlerBase**.  As a suggestion, the concrete classes could have a three letter prefix, which provides enough uniqueness for new handlers. For example, new trigger handlers for the contact domain,  could be , **mdm1_TriggerHandlerContactChain** and **mdm2_TriggerHandlerContactChain**. All the developer would need to do is write their logic for their class by overriding only the appropriate trigger event method. The numbers in the prefix is only a suggestion; _mdm1_ would be executed before _mdm2_ **imply no Ordering**; that is controlled in how you order the entries in the custom metadata type.
+The developers/architects will be responsible for writing the concrete class, I.e. <Prefix>_TriggerHandlerAccountHandler_, <Prefix>_TriggerHandlerContactHandler_, etc. which should inherit (extends)  from **accc_TriggerHandlerBase**.  As a suggestion, the concrete classes could have a three letter prefix, which provides enough uniqueness for new handlers. For example, new trigger handlers for the contact domain,  could be , **mdm1_TriggerHandlerContactHandler** and **mdm2_TriggerHandlerContactHandler**. All the developer would need to do is write their logic for their class by **overriding only** the appropriate trigger event method. The numbers in the prefix is only a suggestion; _mdm1_ would be executed before _mdm2_ **imply no Ordering**; that is controlled in how you order the entries in the custom metadata type.
 
 The above classes would ALL inherit from _accc_TriggerHandlerBase_. The example below shows how two test classes were used to validate the trigger handler behavior.  For example, in the diagram below the two classes inherit from _accc_TriggerHandlerBase_. The class _accc_TestTriggerHandlerForAccountTest_, overrides the **on Before Insert** trigger method.
 
@@ -65,7 +65,7 @@ Below represents the information required to have a trigger handler injected int
 The custom metadata provides developers the ability to test and debug their handlers without injecting into the _**production**_ environment. In production, ONLY trigger handlers marked in the environment as production and marked as _**active**_ will be injected into the core for execution.
 
 ## Testing DOES NOT rely on a Trigger being created
-Developers do not have to have a trigger defined in order to test the functionality! This provides the ability to test and develop in isolation and then stitch together view the framework.
+Developers do not have to have a trigger defined in order to test the functionality! This provides the ability to test and develop in isolation and then stitch together view the framework. The code example below, provides the ability to Test the handler without a trigger.
 
 ```Java
 @isTest
@@ -87,7 +87,8 @@ private class accc_TestTriggerHandlerForAccountTest  {
 
 	/**
 	 * @description used to fire the trigger handler. Normally,
-	 * this is fire when the handler function is wired into your trigger framework
+	 * this is fire when the handler function is wired into your trigger framework.
+         * However, cannot assume a TRIGGER is defined, so run without
 	 * 
 	 * @param domain name
 	 */
