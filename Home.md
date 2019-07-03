@@ -61,6 +61,50 @@ Below represents the information required to have a trigger handler injected int
 # Testing Trigger Handlers – Developers
 The custom metadata provides developers the ability to test and debug their handlers without injecting into the _**production**_ environment. In production, ONLY trigger handlers marked in the environment as production and marked as _**active**_ will be injected into the core for execution.
 
+## Testing DOES NOT rely on a Trigger being created
+Developers do not have to have a trigger defined in order to test the functionality! This provides the ability to test and develop in isolation and then stitch together view the framework.
+
+```Java
+@isTest
+private class accc_TestTriggerHandlerForAccountTest  {
+	public static final String OBIC_TEST = accc_TestTriggerHandlerForAccount.OBIC;
+
+	// IF TESTS FAIL HERE ... did you add 'accc_TestTriggerHandlerForAccount'
+	// into the custom metadata under 'Test' and made Active
+	//
+	// This is ALL we overroad in accc_TestTriggerHandlerForAccountTest, and so we test
+	// that method we wrote as follows:
+	@isTest
+	static void testonBeforeInsertChild() {
+		// arrange/assign/act
+		accc_TestTriggerHandlerForAccountTest.cannotAssumeWeAreWireIntoTriggerHandler('Account');
+		// assert
+		system.assertEquals(true, accc_ApexUtilities.containsInTestLog(OBIC_TEST));
+	}
+
+	/**
+	 * @description used to fire the trigger handler. Normally,
+	 * this is fire when the handler function is wired into your trigger framework
+	 * 
+	 * @param domain name
+	 */
+	static void cannotAssumeWeAreWireIntoTriggerHandler(String domain) {
+		accc_TriggerHandlerChainManager mgr = new accc_TriggerHandlerChainManager(accc_ApexEnvironment.getEnvironment());
+		accc_IHandlerChain chain = mgr.createHandlerChainByDomain(domain);
+
+		while (chain != null ) {
+			// invoke the event we want
+			chain.getHandler().onBeforeInsertChild(null);
+			// get next handler in the chain
+			chain = chain.getNext();
+		}
+	}
+	
+
+} // end of accc_TestTriggerHandlerForAccountTest
+```
+The above example just requires the associated trigger handler to be wired into the Test environment of the custom metadata. **No trigger is required to test**. The example above simply has the trigger handler writes information into a log buffer to validate actions and behavior. Note, if your functionality actually performed some CRUD, once could validate that as well.
+
 # Putting it All Together
 Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). Within a base domain class, you would have overridden all the different trigger events {before,after}. Your base domain would expose the trigger events to the children to override (_if needed_). However, the base class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
 _Note, this example just shows handling the **BeforeUpdate** event within a base class._
