@@ -5,7 +5,7 @@
 ### Version 0.9.0.0
 
 ## What is it?
-This add-on is a part of the common layer within Salesforce. This layer is provided in order to help isolate the handlers within your organization for ease of maintenance, isolation of testing and control of injection.
+This add-on is a part of the common layer within Salesforce. This layer is provided in order to help isolate the handlers within your organization for ease of maintenance, isolation of testing and control of injection. A collateral benefit of this frameworks is that you **do not need a trigger** in order to invoke. Once you have tested the handler then you can wire the actual trigger to start the process!
 
 ![HighLevel View](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_highlevel.png)
 
@@ -24,7 +24,7 @@ The ability to control injection into the environment is an important aspect in 
 The diagram below shows the Trigger Handling within the Salesforce environment. The basic premise is to incorporate various handlers based on the domains (i.e. Account, Contact, Lead, etc.) . The handlers will look for the domain trigger handlers via the configuration information ( contained in the custom metadata) based on their respective environments (Test, Debug, Production). As longs as developers follow the design below new trigger handling domains can easily be injected in the environment.
 ![overall-design](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_classes.png)
 
-For example, the two classes, **accc_TestTriggerHandlerForContactTest** and **accc_TestTriggerHandlerForAccountTest** below inherit from **accc_TriggerHandlerBase**, All developers writing trigger handlers must inherit from **accc_TriggerHandlerBase**.
+For example, the two classes, **accc_TestTriggerHandlerForContactTest** and **accc_TestTriggerHandlerForAccountTest** below inherit from **accc_TriggerHandlerBase**; all developers writing trigger handlers must inherit from **accc_TriggerHandlerBase**.
 
 ![Base Inheritance](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/thb_inheritance.png)
 
@@ -33,7 +33,7 @@ The overall design is shown below.
 ![Core Design](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_core.png)
 
 # Design Patterns
-**Chain of Responsibility** is used to manage the trigger handlers that are controlled by the base Domain (ie. _YourDomainBase_ (assuming, **not required**, you use [FFLIB Common Library](https://github.com/financialforcedev/fflib-apex-common) ). This provides a sequential processing of the trigger handlers from the base class. There is no need to modify the child domain classes (i.e. _xxx_AccountDomain, xxx_ContactDomain_, etc.) unless the child DOES NOT want to participate in the configured trigger handling. These handlers are injected via custom metadata; configured at run time and processed in the order listed. The **Builder**, _accc_TriggerHandlerChainBuilder_, is used by the **Mediator**, _accc_TriggerChainManager_, to build the components associated with the Trigger handling mechanism. The **Builder** will pull information from the custom metadata model, **accc_Trigger_Handler_MetaData_Model__mdt**. In addition, the trigger handlers may throw an exception which will be caught within _xxx_ContactDomain_. There is flag that will either allow the trigger handler process to continue or to abort the rest of the handlers
+**Chain of Responsibility** is used to manage the trigger handlers that are controlled by the base Domain (ie. _YourDomainBase_ (assuming, **not required**, you use [FFLIB Common Library](https://github.com/financialforcedev/fflib-apex-common) ). This provides a sequential processing of the trigger handlers from the base class. There is no need to modify the child domain classes (i.e. _xxx_AccountDomain, xxx_ContactDomain_, etc.) unless the child DOES NOT want to participate in the configured trigger handling. These handlers are injected via custom metadata; configured at run time and processed in the order listed. The **Builder**, _accc_TriggerHandlerChainBuilder_, is used by the **Mediator**, _accc_TriggerChainManager_, to build the components associated with the Trigger handling mechanism. The **Builder** will pull information from the custom metadata model, **accc_Trigger_Handler_MetaData_Model__mdt**. In addition, the trigger handlers may throw an exception which will be caught within _BaseDomain_. There is flag that will either allow the trigger handler process to continue or to abort the rest of the handlers
 
 # Responsibilities of Developers
 The developers/architects will be responsible for writing the concrete class, I.e. <Prefix>_TriggerHandlerAccountHandler_, <Prefix>_TriggerHandlerContactHandler_, etc. which should inherit (extends)  from **accc_TriggerHandlerBase**.  As a suggestion, the concrete classes could have a three letter prefix, which provides enough uniqueness for new handlers. For example, new trigger handlers for the contact domain,  could be , **mdm1_TriggerHandlerContactHandler** and **mdm2_TriggerHandlerContactHandler**. All the developer would need to do is write their logic for their class by **overriding only** the appropriate trigger event method. The numbers in the prefix is only a suggestion; _mdm1_ would be executed before _mdm2_ **imply no Ordering**; that is controlled in how you order the entries in the custom metadata type.
@@ -47,7 +47,7 @@ The custom metadata type, **accc_Trigger_Handler_MetaData_Model__mdt** , shows t
 
 ![core cmdt](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_custom_metadata_core.png)
 
-There are already two entries, for Account and Contact, which are used for testing; as noted by the Environment. These two entries must be left in for testing and as new trigger handlers are introduced you should follow the same format. It should be noted that the framework checks for duplicate handlers.
+There are already two entries, for Account and Contact, which are used for testing; as noted by the Environment. These two entries must be left in for testing; as new trigger handlers are introduced you should follow the same format. It should be noted that the framework checks for duplicate handlers.
 
 ![sample cmdt](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_sampl_cmdt_with_test.png)
 
@@ -57,17 +57,17 @@ Below represents the information required to have a trigger handler injected int
 * **Environment** represents where to use the trigger handler (Test, Production, Debug).
 * **Domain** represents the Sobject Name (Standard or Custom); i.e. Account, Contact, etc.
 * **Trigger Classes** represents a comma delimited ordered collection of handlers to be invoked based on the trigger event. User needs to ensure they inherit from _accc_TriggerHandlerBase_ and override the appropriate methods (trigger events).
-* **Active** indicates if the trigger handlers are invokable
+* **Active** indicates if the trigger handlers are invocable
 * **Continue If Exception** continue to the next handler in the event of an exception.
 * **Performance Metrics**  gathers performance metrics on each handler
 
 ![How to](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_sampl_cmdt_with_howto.png)
 
 # Testing Trigger Handlers – Developers
-The custom metadata provides developers the ability to test and debug their handlers without injecting into the _**production**_ environment. In production, ONLY trigger handlers marked in the environment as production and marked as _**active**_ will be injected into the core for execution.
+The custom metadata provides developers the ability to test and debug their handlers without injecting into the _**production**_ environment. In production, ONLY trigger handlers marked in the environment as **production** and marked as _**active**_ will be injected into the core for execution.
 
 ## Testing DOES NOT rely on a Trigger being created
-Developers do not have to have a trigger defined in order to test the functionality! This provides the ability to test and develop in isolation and then stitch together view the framework. The code example below, provides the ability to Test the handler without a trigger.
+Developers do not have to have a trigger defined in order to test the functionality! This provides the ability to test and develop in isolation and then stitch together the composition within the framework. The code example below, provides the ability to Test the handler without a trigger.
 
 ```Java
 @isTest
@@ -77,29 +77,33 @@ private class accc_TestTriggerHandlerForAccountTest  {
 	// IF TESTS FAIL HERE ... did you add 'accc_TestTriggerHandlerForAccount'
 	// into the custom metadata under 'Test' and made Active
 	//
-	// This is ALL we overroad in accc_TestTriggerHandlerForAccountTest, and so we test
+	// This is ALL we overwriten in accc_TestTriggerHandlerForAccountTest, and so we test
 	// that method we wrote as follows:
 	@isTest
 	static void testonBeforeInsertChild() {
 		// arrange/assign/act
 		accc_TestTriggerHandlerForAccountTest.cannotAssumeWeAreWireIntoTriggerHandler('Account');
-		// assert
+		// assert -- in our simple case, we write a local buffer cache and check that it flowed in/out
 		system.assertEquals(true, accc_ApexUtilities.containsInTestLog(OBIC_TEST));
 	}
 
 	/**
 	 * @description used to fire the trigger handler. Normally,
 	 * this is fire when the handler function is wired into your trigger framework.
-         * However, cannot assume a TRIGGER is defined, so run without
+         * However, cannot assume a TRIGGER is defined, so test without
 	 * 
-	 * @param domain name
+	 * @param domain name (Account, Contact, etc.) used in the lookup in the metadata
 	 */
 	static void cannotAssumeWeAreWireIntoTriggerHandler(String domain) {
+                // the mediator will invoke the builder to build the chain of handlers using both 
+                // the domain name and environment ( in this case, because, it is within a TEST, the env is Test)
 		accc_TriggerHandlerChainManager mgr = new accc_TriggerHandlerChainManager(accc_ApexEnvironment.getEnvironment());
+                // get out chain of handlers
 		accc_IHandlerChain chain = mgr.createHandlerChainByDomain(domain);
-
+                // Minimal behavior is tested as we are not expecting an exception; nor handling here
+                // iterate over the list; here we are ONLY testing our OnBeforeInsert
 		while (chain != null ) {
-			// invoke the event we want
+			// invoke the event we want ( we are not passing in any data/records)
 			chain.getHandler().onBeforeInsertChild(null);
 			// get next handler in the chain
 			chain = chain.getNext();
@@ -111,8 +115,8 @@ private class accc_TestTriggerHandlerForAccountTest  {
 ```
 The above example just requires the associated trigger handler to be wired into the Test environment of the custom metadata. **No trigger is required to test**. The example above simply has the trigger handler writes information into a log buffer to validate actions and behavior. Note, if your functionality actually performed some CRUD, once could validate that as well.
 
-# Putting it All Together
-Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). Within a base domain class, you would have overridden all the different trigger events {before,after}. Your base domain would expose the trigger events to the children to override (_if needed_). However, the base class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
+# Sample - Putting it All Together
+Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). Within a base domain class, you would have overridden all the different trigger events {before,after}. It is assumed that you created a Base Domain in order to have factored out the common behavior from the children. In your base domain you expose the trigger events to the children to override (_if needed_). However, the base domain class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
 _Note, this example just shows handling the **BeforeUpdate** event within a base class._
 ```Apex
 public virtual void onBeforeUpdateChild(Map<Id, SObject> existingRecords) {
@@ -120,7 +124,7 @@ public virtual void onBeforeUpdateChild(Map<Id, SObject> existingRecords) {
                 // get the chain based on environment and domain (i.e. Account, Contact, etc.)
 		accc_IHandlerChain chain = this.theTriggerChain();
 
-		// invoke trigger handlers
+		// invoke trigger handlers for Before Update
 		this.triggerHandlerInvocation(chain,
 		                              accc_TriggerHelperClass.TriggerState.BeforeUpdate,
 		                              existingRecords,
@@ -145,9 +149,9 @@ The **theTriggerChain** method looks like:
                 // customSettingName == Domain ... Account, Contact, etc.
 		// check cached value -- customSettingName --> returns the domain ( Account, Contact, etc.)
                 // (note, base.m_triggerChain is the Map, ie. Map<String,accc_IHandlerChain>, using the domain name
-                // to index into the chain 
+                // to index into the chain (caching to avoid overhead)
 		accc_IHandlerChain chain = this.m_triggerChain.get(this.customSettingName);
-		// if not in cache, get it then add
+		// if not in cache, get it, then add into cache
 		if ( chain == null ) {
 			chain = this.theTriggerManager().createHandlerChainByDomain(this.customSettingName);
 			// cache mechanism not shown
@@ -247,9 +251,9 @@ And finally, **callHandler**, looks like:
 			accc_ApexUtilities.log(metrics.toString());
 		}
 		//
-		// Here we check which trigger event to perform; if get an exception
+		// Here we check which trigger event to perform; if we get an exception
 		// we check the continue-if-exception flag to determine whether to log and
-		// continue or log and break
+		// continue, or log and break
 		//
 		try {
 
@@ -269,13 +273,15 @@ And finally, **callHandler**, looks like:
 				handler.onAfterUndeleteChild(this.Records);
 			}
 
-			// ***************** use for testing
+			// ***************** [START] use for testing ***************
+                        // we may want to force an exception into the stream for testing
 			if (System.Test.isRunningTest() ) {
+                                // was the exception trigger from user during testing
 				if ( my_DomainBase.m_causeException == true ) {
 					throw new accc_ApexApplicationException(USED_FOR_EXCEPTION_MSG);
 				}
 			}
-			// ***************** use for testing
+			// ***************** [END] use for testing ****************
 		} catch (Exception excp) {
 			handlerException = excp;
 			//', Exception Msg:' + excpMsg +
