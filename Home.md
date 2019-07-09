@@ -11,7 +11,8 @@ This add-on is a part of the common layer within Salesforce. This layer is provi
 
 ![HighLevel Flow](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_flow.png)
 
-Allowing developers the ability run and test in isolation without conflict from other teams/developers in the **SAME** Org.
+Allowing developers the ability run and test in isolation without conflict from other teams/developers in the **SAME** Org. **Note**, handlers _can be wired to pass information from one handler to the next_. It would be very simple to do but considered a _future update_.
+
 ## What is the value?
 Trigger handling is controlled by many frameworks. This add-on does not prescribe to the other frameworks. Instead, it provides the user the ability to inject trigger handlers into your Org without dictating the larger aspect of trigger handling (i.e. recursion, initial invocation from a Domain class, etc.). 
 
@@ -118,6 +119,9 @@ The above example just requires the associated trigger handler to be wired into 
 # Sample - Putting it All Together
 Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). Within a base domain class, you would have overridden all the different trigger events {before,after}. It is assumed that you created a Base Domain in order to have factored out the common behavior from the children. In your base domain you expose the trigger events to the children to override (_if needed_). However, the base domain class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
 _Note, this example just shows handling the **BeforeUpdate** event within a base class._
+
+![Core Design](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_BaseDomainExample.png)
+
 ```Apex
 public virtual void onBeforeUpdateChild(Map<Id, SObject> existingRecords) {
 		 
