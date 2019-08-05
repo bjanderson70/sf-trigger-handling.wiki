@@ -117,7 +117,22 @@ private class accc_TestTriggerHandlerForAccountTest  {
 The above example just requires the associated trigger handler to be wired into the Test environment of the custom metadata. **No trigger is required to test**. The example above simply has the trigger handler writes information into a log buffer to validate actions and behavior. Note, if your functionality actually performed some CRUD, once could validate that as well.
 
 # Sample - Putting it All Together
-Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). Within a base domain class, you would have overridden all the different trigger events {before,after}. It is assumed that you created a Base Domain in order to have factored out the common behavior from the children. In your base domain you expose the trigger events to the children to override (_if needed_). However, the base domain class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
+Assuming you do you have a Trigger Framework, i.e., [FFLIB](https://github.com/financialforcedev/fflib-apex-common). You can use the _accc_TriggerMediator_ to glue the Trigger Framework to the Handlers. The information below is encapsulated in the  _accc_TriggerMediator_ class.
+
+```Apex
+	    static accc_TriggerMediator triggerMediator = new accc_TriggerMediator(Account.class);
+        //
+        // :
+        //
+		// invoke trigger handlers related to the BeforeDelete ( this is just one example)
+		Boolean result = triggerMediator.execute(accc_TriggerHelperClass.TriggerState.BeforeDelete);
+        // returns true if successful; false if an exception occurs and not handled
+        //
+```
+***
+As you read further in the following dialog, you may recognize the functionality implemented in **FFLIB**. Most of the information below is encapsulated in the  _accc_TriggerMediator_ class.
+
+Within a base domain class, you would have overridden all the different trigger events {before,after}. It is assumed that you created a Base Domain in order to have factored out the common behavior from the children. In your base domain you expose the trigger events to the children to override (_if needed_). However, the base domain class, using the trigger handler, takes care of invoking the chain of handlers (_without burdening the children_), as shown below,
 _Note, this example just shows handling the **BeforeUpdate** event within a base class._
 
 ![Core Design](https://github.com/bjanderson70/sf-trigger-handling/blob/master/imgs/th_BaseDomainExample.png)
@@ -206,12 +221,13 @@ And **triggerHandlerInvocation** method could look like:
 					successful = true;
 					// call the handler in the chain, return the exception, if any
 					hasException = this.callHandler(handler, state, existingRecords, performanceMetrics);
-					// do we continue or just get out
-					if ( hasException != null
-					        && !continueIfException ) {
-						return successful;
+                                          // set our state
+					successful= hasException == null;
+                                        // do we continue after and exception
+					if ( !successful && !continueIfException ) {
+                                           return successful;
 					}
-
+	
 				} else {
 					// we have no handler
 					successful = false;
