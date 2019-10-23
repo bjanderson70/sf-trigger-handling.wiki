@@ -2,7 +2,7 @@
 # Welcome to the sf-trigger-handling 
 > _(part of the **_cross-cutting-concern_** add-ons wiki!)_
 
-### Version 0.9.0.0
+### Version 1.0.0.0
 
 ## What is it?
 This add-on is a part of the common layer within Salesforce. This layer is provided in order to help isolate the handlers within your organization for ease of maintenance, isolation of testing and control of injection. A collateral benefit of this frameworks is that you **do not need a trigger** in order to invoke. Once you have tested the handler then you can wire the actual trigger to start the process!
