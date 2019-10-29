@@ -1,0 +1,1 @@
+* [Notes on Processing via Triggers](https://github.com/bjanderson70/sf-cross-cutting-concerns/blob/merge-th/Trigger%20Processing.pdf)
