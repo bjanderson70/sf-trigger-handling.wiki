@@ -217,8 +217,7 @@ And **triggerHandlerInvocation** method could look like:
 				handler = (accc_ITriggerHandler) chain.getHandler();
 				// if the trigger handler was valid (of type accc_ITriggerHandler ) continue
 				if ( handler != null ) {
-					// we have a handler, then true
-					successful = true;
+					
 					// call the handler in the chain, return the exception, if any
 					hasException = this.callHandler(handler, state, existingRecords, performanceMetrics);
                                           // set our state
@@ -229,8 +228,8 @@ And **triggerHandlerInvocation** method could look like:
 					}
 	
 				} else {
-					// we have no handler
-					successful = false;
+					// we have no handler 'successful' defaults to false
+					//  
 					// our handler was bad ( probably inherited from the wrong type or
 					// incorrectly entered by name )
 					accc_ApexUtilities.log(excpMsg + chain);
