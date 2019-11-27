@@ -228,8 +228,8 @@ And **triggerHandlerInvocation** method could look like:
 					}
 	
 				} else {
-					// we have no handler 'successful' defaults to false
-					//  
+					// we have no handler 'successful' needs to be reset (in loop)
+					successful=false;
 					// our handler was bad ( probably inherited from the wrong type or
 					// incorrectly entered by name )
 					accc_ApexUtilities.log(excpMsg + chain);
